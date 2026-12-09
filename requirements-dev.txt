@@ -6,3 +6,8 @@ pytest-cov==7.1.0
 httpx==0.29.0
 ruff==0.17.6
 mypy==2.4.1
+pip-audit==2.10.1
+# Browser end-to-end tests (`pytest -m e2e`)
+playwright==1.65.3
+pytest-playwright==0.10.0
+axe-playwright-python==0.1.10

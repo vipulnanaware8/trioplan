@@ -59,6 +59,13 @@ def good_budget() -> Budget:
     )
 
 
+def short_budget() -> Budget:
+    """Good budget except it is 1,000 under the total (fails B1)."""
+    lines = good_budget().lines
+    lines[0] = lines[0].model_copy(update={"amount": 24_000})
+    return Budget(lines=lines)
+
+
 def good_checklist() -> Checklist:
     def task(item: str, category: str, days_before: int) -> ChecklistItem:
         due = EVENT_DATE - timedelta(days=days_before)

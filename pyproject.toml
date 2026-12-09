@@ -37,12 +37,18 @@ strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["^\\.venv/"]
 
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]  # ships without type information
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-q --strict-markers"
+# Browser tests are opt-in: `pytest -m e2e` (needs `playwright install chromium`).
+addopts = "-q --strict-markers -m 'not e2e'"
+markers = ["e2e: end-to-end tests in a real browser"]
 
 [tool.coverage.run]
 source = ["app"]

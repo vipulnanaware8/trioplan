@@ -125,7 +125,7 @@ An LLM grader typically scans the README, the folder tree, key source files, tes
 ### 4.3 Out of scope (state this in the README; it shows judgment)
 - User accounts and a database (deliberately avoided for privacy)
 - Live vendor prices or bookings
-- Multi-day events beyond 3 days
+- Multi-day events (v1 plans a single day of up to 16 hours that ends by midnight)
 
 ---
 
@@ -137,7 +137,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | The user enters **event type** (select), **date** (date picker), **budget** (number), **guests** (number). All four are required. | M |
-| FR-02 | Optional: event name (≤ 80 chars), city (≤ 60), start time (default 10:00), duration in hours (1–72, default by type), currency (INR/USD), notes (≤ 500). | S |
+| FR-02 | Optional: event name (≤ 80 chars), city (≤ 60), start time (default 10:00), duration in hours (1–16, default 6; the event must end by midnight), currency (INR/USD), notes (≤ 500). | S |
 | FR-03 | Client-side validation with inline, accessible error messages; the same rules are re-validated on the server. | M |
 | FR-04 | "Try an example" buttons fill the form with 3 sample events for a fast demo. | S |
 
@@ -155,7 +155,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-20 | **Schedule**: chronological run-sheet (start, end, activity, owner, notes). | M |
-| FR-21 | **Budget split**: category, amount, percentage, rationale; the total equals the input budget exactly; includes a contingency line. | M |
+| FR-21 | **Budget split**: category, amount, rationale (the UI derives each percentage from the amount); the total equals the input budget exactly; includes a contingency line. | M |
 | FR-22 | **Checklist**: item, category, due date, priority; interactive checkboxes; progress saved in `localStorage`. | M |
 | FR-23 | **Risk report**: the issues the Devil's Advocate found, and how each was fixed. | M |
 | FR-24 | **Agent Activity timeline** streamed live (Server-Sent Events). | S |
@@ -493,15 +493,15 @@ class EventRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     event_type: EventType
     event_date: date                                   # today ≤ date ≤ today + 730 days
-    budget: int = Field(ge=500, le=50_000_000)
-    guests: int = Field(ge=1, le=10_000)
+    budget: int = Field(strict=True, ge=500, le=50_000_000)
+    guests: int = Field(strict=True, ge=1, le=10_000)
     currency: Literal["INR", "USD"] = "INR"
     event_name: str | None = Field(default=None, max_length=80)
     city: str | None = Field(default=None, max_length=60)
     start_time: time = time(10, 0)
-    duration_hours: int = Field(default=6, ge=1, le=72)
+    duration_hours: int = Field(default=6, strict=True, ge=1, le=16)
     notes: str | None = Field(default=None, max_length=500)
-    # + field_validator: date not in past; notes stripped of control characters
+    # + validators: date not in past; event ends by midnight; text stripped of control characters
 ```
 `extra="forbid"` rejects unknown fields, which blocks mass-assignment style attacks.
 
@@ -517,7 +517,8 @@ class ScheduleItem(BaseModel):
     activity: str; owner: str | None = None; notes: str | None = None
 
 class BudgetLine(BaseModel):
-    category: str; amount: int = Field(gt=0); percent: float; rationale: str
+    category: str; amount: int; rationale: str = ""   # sign checked by validator B2, not the schema,
+    # so the Devil's Advocate can report a bad line instead of the whole draft failing to parse
 
 class ChecklistItem(BaseModel):
     item: str; category: str; due_date: date
@@ -533,9 +534,10 @@ class Review(BaseModel):
 
 class PlanResponse(BaseModel):
     request: EventRequest; tasks: list[TaskStep]
-    schedule: list[ScheduleItem]; budget: list[BudgetLine]; checklist: list[ChecklistItem]
+    plan: PlanDraft                     # schedule, budget, checklist
     reviews: list[Review]               # the audit trail
-    warnings: list[Issue]; mode: Literal["ai", "fallback"]; duration_ms: int
+    warnings: list[Issue]; repairs: list[str]   # leftover issues; deterministic fixes applied
+    mode: Literal["ai", "partial_fallback", "fallback"]; duration_ms: int
 ```
 
 ---

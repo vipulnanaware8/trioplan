@@ -5,15 +5,8 @@ from app.cache import TTLCache
 from app.models.events import AgentEvent
 from app.models.plan import Budget, BudgetLine, PlanResponse, RiskFinding, RiskReport
 from app.orchestrator import Orchestrator
-from tests.factories import TODAY, good_budget, make_request
+from tests.factories import TODAY, good_budget, make_request, short_budget
 from tests.fakes import FakeLLM, good_script
-
-
-def short_budget() -> Budget:
-    """Good budget except it is 1,000 under the total (fails B1)."""
-    lines = good_budget().lines
-    lines[0] = lines[0].model_copy(update={"amount": 24_000})
-    return Budget(lines=lines)
 
 
 def orchestrator(
