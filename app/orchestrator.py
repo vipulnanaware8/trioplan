@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 EventSink = Callable[[AgentEvent], Awaitable[None]]
 
 
-async def _discard(_: AgentEvent) -> None:
+async def discard_event(_: AgentEvent) -> None:
     """Default sink for callers that do not stream progress."""
 
 
@@ -76,7 +76,7 @@ class Orchestrator:
         self._today = today
         self._cache = cache
 
-    async def run(self, request: EventRequest, emit: EventSink = _discard) -> PlanResponse:
+    async def run(self, request: EventRequest, emit: EventSink = discard_event) -> PlanResponse:
         """Produce a checked plan, streaming progress events to `emit`."""
         started = time.perf_counter()
         run = _Run(request=request, today=self._today(), emit=emit)
