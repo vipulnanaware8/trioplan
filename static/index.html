@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="TrioPlan: three AI agents plan your event's schedule, budget split and checklist, then check each other's work.">
+  <title>TrioPlan: AI Event Planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234338ca'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3ET3%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <p class="brand"><span class="brand-mark" aria-hidden="true">T3</span> TrioPlan</p>
+      <p class="tagline">Three AI agents plan your event, then check each other's work.</p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <h1>Plan your event in under a minute</h1>
+    <p class="lead">Enter four details. You get a <strong>schedule</strong>, a <strong>budget split</strong> and a <strong>checklist</strong> that has been checked for mistakes before you see it.</p>
+
+    <section class="agents" aria-labelledby="agents-heading">
+      <h2 id="agents-heading" class="visually-hidden">How the three agents work</h2>
+      <ul class="agent-cards">
+        <li class="agent-card agent-mastermind"><span class="agent-name">Mastermind</span> breaks the task into steps and assigns them.</li>
+        <li class="agent-card agent-workhorse"><span class="agent-name">Workhorse</span> completes each step.</li>
+        <li class="agent-card agent-devils_advocate"><span class="agent-name">Devil's Advocate</span> checks for mistakes and risks, and sends work back to be fixed.</li>
+      </ul>
+    </section>
+
+    <div class="workspace">
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading">Event details</h2>
+
+        <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+          <h3>Please fix the following</h3>
+          <ul id="error-list"></ul>
+        </div>
+
+        <div class="examples">
+          <p id="examples-label" class="examples-label">Or try an example:</p>
+          <div class="examples-buttons" role="group" aria-labelledby="examples-label">
+            <button type="button" class="button-secondary" data-example="college_fest">College fest</button>
+            <button type="button" class="button-secondary" data-example="workshop">Workshop</button>
+            <button type="button" class="button-secondary" data-example="birthday_party">Birthday party</button>
+          </div>
+        </div>
+
+        <form id="plan-form" novalidate>
+          <div class="field">
+            <label for="event_type">Event type <span class="required">(required)</span></label>
+            <p id="event_type-error" class="field-error" hidden></p>
+            <select id="event_type" name="event_type" required>
+              <option value="">Choose an event type</option>
+              <option value="college_fest">College fest</option>
+              <option value="workshop">Workshop</option>
+              <option value="birthday_party">Birthday party</option>
+              <option value="wedding">Wedding</option>
+              <option value="conference">Conference or seminar</option>
+              <option value="meetup">Meetup</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="event_date">Event date <span class="required">(required)</span></label>
+            <p id="event_date-error" class="field-error" hidden></p>
+            <input id="event_date" name="event_date" type="date" required>
+          </div>
+
+          <div class="field-row">
+            <div class="field grow">
+              <label for="budget">Total budget <span class="required">(required)</span></label>
+              <p id="budget-hint" class="hint">Whole amount, at least 500.</p>
+              <p id="budget-error" class="field-error" hidden></p>
+              <input id="budget" name="budget" type="number" inputmode="numeric" min="500" max="50000000" step="1" required aria-describedby="budget-hint">
+            </div>
+            <div class="field">
+              <label for="currency">Currency</label>
+              <select id="currency" name="currency">
+                <option value="INR" selected>₹ INR</option>
+                <option value="USD">$ USD</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="guests">Number of guests <span class="required">(required)</span></label>
+            <p id="guests-error" class="field-error" hidden></p>
+            <input id="guests" name="guests" type="number" inputmode="numeric" min="1" max="10000" step="1" required>
+          </div>
+
+          <details class="more">
+            <summary>More details (optional)</summary>
+            <div class="field">
+              <label for="event_name">Event name</label>
+              <p id="event_name-error" class="field-error" hidden></p>
+              <input id="event_name" name="event_name" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="city">City</label>
+              <p id="city-error" class="field-error" hidden></p>
+              <input id="city" name="city" type="text" maxlength="60" autocomplete="address-level2">
+            </div>
+            <div class="field-row">
+              <div class="field grow">
+                <label for="start_time">Start time</label>
+                <p id="start_time-error" class="field-error" hidden></p>
+                <input id="start_time" name="start_time" type="time" value="10:00">
+              </div>
+              <div class="field grow">
+                <label for="duration_hours">Length in hours</label>
+                <p id="duration_hours-hint" class="hint">1 to 16; must end by midnight.</p>
+                <p id="duration_hours-error" class="field-error" hidden></p>
+                <input id="duration_hours" name="duration_hours" type="number" inputmode="numeric" min="1" max="16" step="1" value="6" aria-describedby="duration_hours-hint">
+              </div>
+            </div>
+            <div class="field">
+              <label for="notes">Notes for the agents</label>
+              <p id="notes-hint" class="hint">For example: outdoor venue, vegetarian food, 2 chief guests. <span id="notes-count">0</span> of 500 characters.</p>
+              <p id="notes-error" class="field-error" hidden></p>
+              <textarea id="notes" name="notes" rows="3" maxlength="500" aria-describedby="notes-hint"></textarea>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button id="submit-button" type="submit" class="button-primary">Plan my event</button>
+            <button id="cancel-button" type="button" class="button-secondary" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="activity-heading">
+        <h2 id="activity-heading">Agent activity</h2>
+        <p id="status" class="status" role="status">The agents are ready. Fill in the form to start.</p>
+        <ol id="timeline" class="timeline" role="log" aria-label="Agent activity log"></ol>
+      </section>
+    </div>
+
+    <section id="results" class="results" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading" tabindex="-1">Your event plan</h2>
+      <div id="results-body"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Plans are AI-generated suggestions. Check prices, availability and local rules before you book or pay. Nothing you enter is stored on our servers.</p>
+    </div>
+  </footer>
+
+  <noscript><p class="wrap">TrioPlan needs JavaScript to show plans. You can also call the API at <code>/api/plan</code>.</p></noscript>
+</body>
+</html>

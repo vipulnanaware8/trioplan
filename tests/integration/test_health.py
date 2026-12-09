@@ -37,3 +37,20 @@ def test_docs_disabled_in_production() -> None:
         assert prod_client.get("/docs").status_code == 404
         assert prod_client.get("/openapi.json").status_code == 404
         assert prod_client.get("/redoc").status_code == 404
+
+
+def test_home_page_is_served_with_security_headers(client: TestClient) -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert '<html lang="en">' in response.text
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+
+
+def test_static_scripts_are_served(client: TestClient) -> None:
+    response = client.get("/static/js/app.js")
+
+    assert response.status_code == 200
+    assert "javascript" in response.headers["content-type"]
+    assert "innerHTML" not in response.text
