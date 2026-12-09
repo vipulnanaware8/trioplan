@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "site": "trioplan-2026",
+    "public": "hosting",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      { "source": "**", "run": { "serviceId": "trioplan", "region": "asia-south1" } }
+    ]
+  }
+}
